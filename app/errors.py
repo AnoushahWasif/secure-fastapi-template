@@ -9,7 +9,9 @@ from starlette.exceptions import HTTPException
 PROBLEM_JSON = "application/problem+json"
 
 
-def problem_body(status: int, title: str, request_id: str, errors: list[dict[str, str]] | None = None) -> dict[str, Any]:
+def problem_body(
+    status: int, title: str, request_id: str, errors: list[dict[str, str]] | None = None
+) -> dict[str, Any]:
     """RFC 9457 problem details. Only the status, a title and the request id: nothing about the internals."""
     body: dict[str, Any] = {"type": "about:blank", "title": title, "status": status, "request_id": request_id}
     if errors is not None:
