@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import Field, HttpUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +15,9 @@ class Settings(BaseSettings):
 
     environment: Literal["local", "test", "production"] = "local"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    table_name: str = Field(default="notes", min_length=3, max_length=255, pattern=r"^[A-Za-z0-9_.-]+$")
+    # Only for DynamoDB Local. Unset, boto3 uses the real service for the region it runs in.
+    dynamodb_endpoint_url: HttpUrl | None = None
 
     @property
     def is_production(self) -> bool:
