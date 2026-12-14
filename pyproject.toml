@@ -6,6 +6,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "boto3>=1.45.0",
     "fastapi>=0.168.0",
     "pydantic-settings>=2.16.4",
     "uvicorn>=0.57.0",
@@ -41,7 +42,9 @@ filterwarnings = ["error"]
 
 [dependency-groups]
 dev = [
+    "boto3-stubs[dynamodb]>=1.44.23",
     "httpx2>=2.18.1",
+    "moto[dynamodb]>=5.2.7",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
