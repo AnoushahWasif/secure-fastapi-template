@@ -1,0 +1,42 @@
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
+from app.settings import Settings
+from tests.conftest import build_app
+
+
+def test_health_says_ok_and_nothing_more(client: TestClient) -> None:
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_there_are_no_docs_pages(client: TestClient) -> None:
+    assert client.get("/docs").status_code == 404
+    assert client.get("/redoc").status_code == 404
+
+
+def test_the_openapi_document_is_served_outside_production_only() -> None:
+    with TestClient(build_app(Settings(environment="local"))) as local:
+        assert local.get("/openapi.json").status_code == 200
+    with TestClient(build_app(Settings(environment="production"))) as production:
+        assert production.get("/openapi.json").status_code == 404
+
+
+def test_settings_come_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APP_ENVIRONMENT", "production")
+    monkeypatch.setenv("APP_LOG_LEVEL", "WARNING")
+
+    settings = Settings()
+
+    assert settings.is_production
+    assert settings.log_level == "WARNING"
+
+
+def test_an_unknown_environment_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APP_ENVIRONMENT", "prod")
+
+    with pytest.raises(ValidationError):
+        Settings()
