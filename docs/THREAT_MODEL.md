@@ -36,7 +36,7 @@ STRIDE over the deployed service and the pipeline that builds it. Each mitigatio
 | I1 | Internals in errors | TB1 | Problem-details errors with only a request id. Validation errors name the field, not its value | Error handler tests |
 | I2 | Tokens or note text in logs | All | The logger never records headers or bodies, only an allow-list of fields | A test that plants a token and searches the logs |
 | I3 | Reading notes through a list endpoint | TB1 | Listing is by owner, paged, at most 50 per page. The page token is opaque and bound to the owner | Repository tests |
-| I4 | Browser-side leaks if a browser calls the API | TB1 | Security headers (`nosniff`, `no-store`, a strict CSP for the docs page, no referrer). No CORS unless origins are configured | Header tests |
+| I4 | Browser-side leaks if a browser calls the API | TB1 | Security headers on every response, errors included (`nosniff`, `no-store`, `default-src 'none'`, no referrer, no framing). No Swagger or ReDoc pages, since they load scripts from a CDN; the OpenAPI document is served outside production only. No CORS unless origins are configured | Header tests |
 | D1 | Request floods | TB1 | API Gateway throttling. Lambda reserved concurrency caps the bill | Terraform values, checked in review |
 | D2 | Huge or deeply nested bodies | TB1 | A body size limit before parsing, and length limits on every field | Model and middleware tests |
 | D3 | A run-away AWS bill | TB4 | A budget alarm applied before anything else. CI never applies | Terraform order; workflow review |
