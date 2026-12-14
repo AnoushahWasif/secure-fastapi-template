@@ -1,13 +1,20 @@
+import itertools
 import logging
 from collections.abc import Iterator
 
+import boto3
 import pytest
 from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.testclient import TestClient
+from moto import mock_aws
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.logs import _JsonHandler
 from app.main import create_app
+from app.notes import repository
+from app.notes.ids import new_note_id
+from app.notes.repository import NotesRepository
+from app.notes.storage import create_table
 from app.settings import Settings
 
 PLANTED_SECRET = "planted-secret-7f3a"
@@ -48,6 +55,30 @@ def build_app(settings: Settings | None = None) -> FastAPI:
 def client() -> Iterator[TestClient]:
     with TestClient(build_app()) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Fake AWS in memory: no network, and no real credentials can be picked up by accident."""
+    for name, value in {
+        "AWS_ACCESS_KEY_ID": "testing",
+        "AWS_SECRET_ACCESS_KEY": "testing",
+        "AWS_SESSION_TOKEN": "testing",
+        "AWS_DEFAULT_REGION": "eu-west-2",
+    }.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("AWS_PROFILE", raising=False)
+    with mock_aws():
+        yield
+
+
+@pytest.fixture
+def notes(aws: None, monkeypatch: pytest.MonkeyPatch) -> NotesRepository:
+    # Ids from a clock that ticks once per note, so "newest first" doesn't depend on two creates landing
+    # in different milliseconds.
+    clock = itertools.count(1_700_000_000_000)
+    monkeypatch.setattr(repository, "new_note_id", lambda: new_note_id(now_ms=next(clock)))
+    return NotesRepository(create_table(boto3.resource("dynamodb"), "notes"))
 
 
 @pytest.fixture(autouse=True)
