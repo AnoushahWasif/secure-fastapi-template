@@ -1,4 +1,4 @@
-# Vulnerabilities Trivy may skip, each with why and, if we're waiting on a fix, the date it stops applying.
+# Findings Trivy may skip, each with why and, if we're waiting on a fix, the date it stops applying.
 # After `expired_at` the entry is ignored and the build fails again, so nothing stays hidden for long.
 #
 # vulnerabilities:
@@ -6,3 +6,13 @@
 #     statement: "libfoo in the base image; no fixed Debian package yet"
 #     expired_at: 2027-01-31
 vulnerabilities: []
+
+misconfigurations:
+  # The state bucket uses S3-managed keys (SSE-S3), not a customer managed KMS key. A KMS key costs about
+  # 1 USD a month, which this free-tier template doesn't spend by default. The bucket is private, TLS only and
+  # versioned, and the state holds no passwords (the Cognito client has no secret). Revisit if the state ever
+  # holds secrets, or if the 1 USD is approved.
+  - id: AWS-0132
+    paths: ["bootstrap/state.tf"]
+    statement: "SSE-S3 instead of a KMS key to stay free; private, TLS-only, versioned bucket"
+    expired_at: 2027-06-30

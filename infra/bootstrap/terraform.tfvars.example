@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+budget_email = "you@example.com"
+# budget_limit_usd = 5
+# region           = "eu-west-2"
