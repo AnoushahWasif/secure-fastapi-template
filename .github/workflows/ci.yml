@@ -30,6 +30,6 @@ jobs:
           uv run ruff check .
           uv run ruff format --check .
       - name: Types
-        run: uv run mypy app tests
+        run: uv run mypy app tests scripts
       - name: Tests
         run: uv run pytest
