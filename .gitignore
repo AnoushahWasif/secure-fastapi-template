@@ -18,6 +18,8 @@ htmlcov/
 *.tfstate
 *.tfstate.*
 *.tfplan
+# Real values (an email for the budget, for one); terraform.tfvars.example is the committed template.
+*.tfvars
 crash.log
 
 # Local env
