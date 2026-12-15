@@ -16,8 +16,13 @@ RUN python -m venv --without-pip /venv \
     -r /tmp/requirements.txt
 
 FROM ${PYTHON} AS base
+# Debian's security fixes land days before the official Python image is rebuilt, so apply them here. Two builds
+# can then differ in their Debian packages; the digest pins the starting point and each run's SBOM records the rest.
 # pip isn't needed at run time, and every package left in the image is one more for the scanner to flag.
-RUN python -m pip uninstall --yes --quiet --root-user-action=ignore pip \
+RUN apt-get update \
+ && apt-get upgrade --yes --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* \
+ && python -m pip uninstall --yes --quiet --root-user-action=ignore pip \
  && useradd --uid 10001 --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin app
 COPY --from=deps /venv /venv
 ENV PATH=/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
