@@ -25,7 +25,7 @@ STRIDE over the deployed service and the pipeline that builds it. Each mitigatio
 | ID | Threat | Boundary | Mitigation | Enforced by |
 |----|--------|----------|------------|-------------|
 | S1 | A forged or altered token | TB1 | Signature checked against the issuer's keys. RS256 only, so `alg: none` and HS256-with-the-public-key fail. Issuer, audience, expiry and not-before checked | Auth tests, one per bad token |
-| S2 | A token meant for another app | TB1 | The audience must be this API's | Auth test |
+| S2 | A token meant for another app, or an ID token used as an access token | TB1 | The audience must be this API's: `aud`, or for Cognito `client_id` plus `token_use: access` | Auth test |
 | S3 | Keys fetched from a place the attacker controls | TB2 | The JWKS URL comes from settings, not from the token. HTTPS only outside local runs | Settings validation test |
 | S4 | The dev identity provider trusted in production | TB2 | Startup refuses the dev issuer when `ENV=production` | Settings test |
 | S5 | A stolen deploy credential | TB4 | No stored keys: GitHub OIDC with short-lived credentials. The role trusts one repo and one environment, and that environment needs a reviewer | IAM trust policy in `infra/`, checked by the IaC scan |

@@ -83,7 +83,8 @@ flowchart LR
   - Keys are cached. An unknown `kid` triggers at most one refetch a minute, so forged tokens can't make the app hammer the issuer.
   - Keys come over https only (plain http is allowed in local runs, for the dev identity provider), and the fetch doesn't follow redirects.
   - The token's `sub` becomes the note owner, so it must be a string of 1 to 255 characters.
-  - Open question for day 7: Cognito access tokens carry `client_id` instead of `aud`, so the audience check needs mapping onto that, or a pre-token-generation trigger that adds `aud`.
+  - Cognito access tokens have no `aud`. With `APP_OIDC_AUDIENCE_CLAIM=client_id`, the token's `client_id` must be the app client's id and `token_use` must be `access`, so an ID token for the same client is refused. A pre-token-generation Lambda that adds `aud` was the other option, but it means one more function to run and pay for.
+  - Scopes are `notes/read` and `notes/write`. Cognito always writes custom scopes as `<resource server>/<scope>`, so `notes:read` couldn't be issued by it at all.
 - Local runs: `scripts/dev_idp.py` serves a dev key set and mints tokens. It speaks plain http, and outside local runs the app only accepts https issuer and key URLs, so it refuses to start pointed at the dev one.
 
 **4. Authorization by owner in the query, not after it.**
