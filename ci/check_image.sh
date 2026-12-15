@@ -43,7 +43,7 @@ done
 
 headers=$(curl -s -D - -o /dev/null "http://127.0.0.1:$port/health")
 grep -qi '^x-content-type-options: nosniff' <<<"$headers" && pass "security headers" || fail "security headers"
-grep -qi '^server:' <<<"$headers" && echo "note server header: $(grep -i '^server:' <<<"$headers")"
+grep -qi '^server:' <<<"$headers" && fail "no server header" || pass "no server header"
 
 docker exec "$cid" python -c "open('/srv/app/x', 'w')" 2>/dev/null && fail "root filesystem read-only" \
   || pass "root filesystem read-only"
