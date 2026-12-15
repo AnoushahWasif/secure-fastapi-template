@@ -28,3 +28,12 @@ services:
       - --error
       - --metrics=off
       - --disable-version-check
+
+  trivy:
+    image: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    # Writable: the SBOM is written next to the image tarball.
+    volumes: ["..:/repo", "trivy-cache:/root/.cache/trivy"]
+    working_dir: /repo
+
+volumes:
+  trivy-cache: {}
