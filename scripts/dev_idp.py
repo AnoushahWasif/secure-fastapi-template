@@ -31,7 +31,7 @@ class DevIdentityProvider(ThreadingHTTPServer):
         super().__init__(address, _Handler)
         self.issuer = issuer
         self.audience = audience
-        self._key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        self._key = rsa.generate_private_key(public_exponent=65537, key_size=3072)
         self._kid = uuid.uuid4().hex
 
     def jwks(self) -> dict[str, Any]:
