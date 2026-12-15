@@ -12,12 +12,12 @@ FROM ${PYTHON} AS deps
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 COPY requirements.txt /tmp/requirements.txt
 RUN python -m venv --without-pip /venv \
- && python -m pip install --quiet --python /venv/bin/python --require-hashes --no-deps --only-binary=:all: \
+ && python -m pip --python /venv/bin/python install --quiet --require-hashes --no-deps --only-binary=:all: \
     -r /tmp/requirements.txt
 
 FROM ${PYTHON} AS base
 # pip isn't needed at run time, and every package left in the image is one more for the scanner to flag.
-RUN python -m pip uninstall --yes --quiet pip \
+RUN python -m pip uninstall --yes --quiet --root-user-action=ignore pip \
  && useradd --uid 10001 --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin app
 COPY --from=deps /venv /venv
 ENV PATH=/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
