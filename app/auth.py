@@ -180,7 +180,9 @@ class Scope:
             raise HTTPException(503, "Sign-in isn't available right now") from None
         except jwt.InvalidTokenError as error:
             # Why it failed goes to the log, not to the caller: telling a forger which check caught them helps
-            # them fix the forgery.
+            # them fix the forgery. Semgrep reads "Token" here as a credential; only the exception's class name is
+            # logged, and test_auth.py checks the token never reaches the logs.
+            # nosemgrep: python.lang.security.audit.logging.logger-credential-leak.python-logger-credential-disclosure
             log.info("Token refused: %s", type(error).__name__)
             raise HTTPException(
                 401, "The token isn't valid", headers={"WWW-Authenticate": 'Bearer error="invalid_token"'}

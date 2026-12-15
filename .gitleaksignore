@@ -1,0 +1,5 @@
+# Each line is a finding we've checked and accepted, with why. Fingerprints come from the Gitleaks report.
+
+# tests/conftest.py PLANTED_SECRET: a made-up value the log tests plant in requests to prove it never reaches the
+# logs. It's not a credential for anything, so this stays for as long as that test does.
+7ce66f5372693558b7c48375aafa0cde2c749671:tests/conftest.py:generic-api-key:13
