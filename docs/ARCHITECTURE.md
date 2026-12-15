@@ -84,7 +84,7 @@ flowchart LR
   - Keys come over https only (plain http is allowed in local runs, for the dev identity provider), and the fetch doesn't follow redirects.
   - The token's `sub` becomes the note owner, so it must be a string of 1 to 255 characters.
   - Open question for day 7: Cognito access tokens carry `client_id` instead of `aud`, so the audience check needs mapping onto that, or a pre-token-generation trigger that adds `aud`.
-- Local runs: `scripts/dev_idp.py` serves a dev key set and mints tokens. The app refuses to start in production if the issuer is the dev one.
+- Local runs: `scripts/dev_idp.py` serves a dev key set and mints tokens. It speaks plain http, and outside local runs the app only accepts https issuer and key URLs, so it refuses to start pointed at the dev one.
 
 **4. Authorization by owner in the query, not after it.**
 - Why: filtering after the read is easy to forget in one route. A repository that can only query within an owner can't return someone else's note.
