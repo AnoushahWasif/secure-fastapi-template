@@ -26,9 +26,10 @@ WORKDIR /srv
 COPY app ./app
 RUN python -m compileall -q app
 
-# Compose only. A separate target, so the token mint never ships in the app image.
-FROM base AS dev-idp
-COPY scripts/__init__.py scripts/dev_idp.py ./scripts/
+# Compose only: the dev identity provider and the local table setup. A separate target, so the token mint never
+# ships in the app image.
+FROM base AS dev-tools
+COPY scripts/__init__.py scripts/dev_idp.py scripts/create_local_table.py ./scripts/
 USER 10001
 EXPOSE 9000
 CMD ["python", "-m", "scripts.dev_idp", "--host", "0.0.0.0"]
