@@ -16,6 +16,7 @@ from app.notes.ids import new_note_id
 from app.notes.repository import NotesRepository
 from app.notes.storage import create_table
 from app.settings import Settings
+from tests.tokens import settings_for
 
 PLANTED_SECRET = "planted-secret-7f3a"
 
@@ -27,7 +28,7 @@ class Echo(BaseModel):
 
 def build_app(settings: Settings | None = None) -> FastAPI:
     """The real app plus routes that only exist in tests, to reach the error paths."""
-    app = create_app(settings or Settings(environment="test"))
+    app = create_app(settings or settings_for())
     router = APIRouter(prefix="/_test")
 
     @router.post("/echo")
