@@ -1,4 +1,4 @@
-.PHONY: install lint types test check run
+.PHONY: install lint types test check run idp
 
 install:
 	uv sync --locked
@@ -17,3 +17,6 @@ check: lint types test
 
 run:
 	uv run uvicorn app.main:app --reload --port 8000
+
+idp:
+	uv run python scripts/dev_idp.py
