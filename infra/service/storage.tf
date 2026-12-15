@@ -1,4 +1,7 @@
 # Same keys and capacity as app/notes/storage.py creates in DynamoDB Local.
+# Encrypted at rest with an AWS-managed key. A customer managed KMS key costs about 1 USD a month, which this
+# free-tier template doesn't spend by default; the same call as the state bucket (.trivyignore.yaml).
+# nosemgrep: terraform.aws.security.aws-dynamodb-table-unencrypted.aws-dynamodb-table-unencrypted
 resource "aws_dynamodb_table" "notes" {
   name      = "${var.name}-notes"
   hash_key  = "owner"
