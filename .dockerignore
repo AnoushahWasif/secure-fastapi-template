@@ -1,0 +1,7 @@
+# Allow-list: only what the image needs goes into the build context. Keeps .env, .git and .venv out.
+*
+!app/
+!scripts/__init__.py
+!scripts/dev_idp.py
+!requirements.txt
+**/__pycache__
