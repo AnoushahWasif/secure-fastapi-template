@@ -21,7 +21,8 @@ def _start(idp: DevIdentityProvider) -> threading.Thread:
     return thread
 
 
-@pytest.fixture
+# One per module: each start generates a 3072-bit key, and the server keeps no state between requests.
+@pytest.fixture(scope="module")
 def idp() -> Iterator[DevIdentityProvider]:
     server = DevIdentityProvider(("127.0.0.1", 0))
     _start(server)
