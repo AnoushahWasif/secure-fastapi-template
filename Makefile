@@ -1,4 +1,4 @@
-.PHONY: install lint types test check run idp
+.PHONY: install lint types test check run idp requirements
 
 install:
 	uv sync --locked
@@ -20,3 +20,7 @@ run:
 
 idp:
 	uv run python scripts/dev_idp.py
+
+# What the image installs: runtime dependencies only, each with its hashes.
+requirements:
+	uv export --locked --no-dev --no-emit-project --format requirements-txt -o requirements.txt -q
