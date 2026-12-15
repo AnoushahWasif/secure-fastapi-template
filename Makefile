@@ -1,4 +1,4 @@
-.PHONY: install lint types test check run idp requirements
+.PHONY: install lint types test check run idp requirements audit
 
 install:
 	uv sync --locked
@@ -24,3 +24,7 @@ idp:
 # What the image installs: runtime dependencies only, each with its hashes.
 requirements:
 	uv export --locked --no-dev --no-emit-project --format requirements-txt -o requirements.txt -q
+
+# Known vulnerabilities in exactly what the image installs.
+audit:
+	uv run pip-audit -r requirements.txt --require-hashes --disable-pip --strict --progress-spinner off
