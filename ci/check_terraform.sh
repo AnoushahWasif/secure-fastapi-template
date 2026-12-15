@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Format, validate and misconfiguration-scan every Terraform stack under infra/. Nothing here talks to AWS:
+# Format, validate, test and misconfiguration-scan every Terraform stack under infra/. Nothing here talks to AWS:
 # `init -backend=false` only downloads the provider, checked against the hashes in .terraform.lock.hcl.
 set -euo pipefail
 
@@ -12,6 +12,10 @@ for stack in infra/*/; do
   echo "== $stack"
   tf -chdir="$stack" init -backend=false -lockfile=readonly -input=false
   tf -chdir="$stack" validate
+  # Mock-provider tests: offline, no credentials, nothing created.
+  if [[ -d $stack/tests ]]; then
+    tf -chdir="$stack" test
+  fi
 done
 
 # HIGH or above fails. Accepted findings go in .trivyignore.yaml under `misconfigurations`, with a reason.
