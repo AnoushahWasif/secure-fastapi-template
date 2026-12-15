@@ -6,7 +6,7 @@ from app import logs
 from app.auth import TokenVerifier
 from app.errors import http_error, validation_error
 from app.middleware import EdgeMiddleware
-from app.routes import health
+from app.routes import health, notes
 from app.settings import Settings, get_settings
 
 
@@ -21,12 +21,14 @@ def create_app(settings: Settings | None = None, token_verifier: TokenVerifier |
         redoc_url=None,
         openapi_url=None if settings.is_production else "/openapi.json",
     )
-    # Keys are fetched on the first request that needs them, not here, so starting the app needs no network.
+    # Keys and the table are reached on the first request that needs them, so starting the app needs no network.
     app.state.token_verifier = token_verifier or TokenVerifier.from_settings(settings)
+    app.state.notes = notes.PerThreadRepository(settings)
     app.add_middleware(EdgeMiddleware)
     app.add_exception_handler(HTTPException, http_error)
     app.add_exception_handler(RequestValidationError, validation_error)
     app.include_router(health.router)
+    app.include_router(notes.router)
     return app
 
 
