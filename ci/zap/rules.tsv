@@ -1,0 +1,2 @@
+# zap-api-scan rule configuration: <rule id>	<IGNORE|WARN|FAIL>	<why>
+# Every rule not listed here is a WARN, and any WARN fails the build. A rule goes here only with a reason.

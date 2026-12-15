@@ -14,6 +14,9 @@ MAX_BODY_BYTES = 64 * 1024
 SECURITY_HEADERS = (
     (b"cache-control", b"no-store"),
     (b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'"),
+    # Other sites can't load our responses as an image or script (no-cors), which closes Spectre-style reads of
+    # them. Doesn't affect API clients calling us directly.
+    (b"cross-origin-resource-policy", b"same-origin"),
     (b"referrer-policy", b"no-referrer"),
     (b"strict-transport-security", b"max-age=63072000; includeSubDomains"),
     (b"x-content-type-options", b"nosniff"),

@@ -12,7 +12,7 @@ updates:
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
   - package-ecosystem: docker-compose
-    directories: [/, /ci]
+    directories: [/, /ci, /ci/zap]
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
   - package-ecosystem: uv

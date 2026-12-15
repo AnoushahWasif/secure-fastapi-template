@@ -1,0 +1,33 @@
+# OWASP ZAP's API scan, pinned by digest (Dependabot watches this directory). Separate from ../compose.yaml because
+# it needs the app's compose network and a dev token, which the other scanners don't.
+#   ZAP_AUTH_HEADER_VALUE="Bearer <token>" docker compose -f ci/zap/compose.yaml run --rm zap
+name: zap
+
+services:
+  zap:
+    image: ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+    # Joins the app's compose network and scans the api as other containers see it.
+    networks: [stack]
+    # Reads rules.tsv from here and writes the reports back.
+    volumes: [".:/zap/wrk"]
+    environment:
+      # Without a token every route is a 401 and the scan learns nothing past the auth check.
+      ZAP_AUTH_HEADER_VALUE: ${ZAP_AUTH_HEADER_VALUE:?set it to "Bearer <dev token>"}
+      ZAP_AUTH_HEADER_SITE: api
+    command:
+      - zap-api-scan.py
+      - -t
+      - http://api:8000/openapi.json
+      - -f
+      - openapi
+      - -c
+      - rules.tsv
+      - -r
+      - report.html
+      - -J
+      - report.json
+
+networks:
+  stack:
+    name: notes_default
+    external: true

@@ -92,7 +92,8 @@ jobs:
         # left out: there's nothing to do about them but wait, and Dependabot brings the fix when it lands.
         run: |
           docker save app:ci --output app.tar
-          docker compose -f ci/compose.yaml run --rm trivy image --input app.tar --scanners vuln,secret             --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml --exit-code 1
+          docker compose -f ci/compose.yaml run --rm trivy image --input app.tar --scanners vuln,secret \
+            --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml --exit-code 1
       - name: SBOM
         if: always()
         run: docker compose -f ci/compose.yaml run --rm trivy image --input app.tar --format cyclonedx --output sbom.cdx.json
@@ -106,6 +107,19 @@ jobs:
         run: |
           docker compose up --detach --build
           ci/smoke_compose.sh
+      - name: ZAP API scan
+        # Fails on any WARN or FAIL not listed in ci/zap/rules.tsv.
+        run: |
+          chmod a+w ci/zap
+          token=$(curl -sf -X POST http://127.0.0.1:9000/token -d '{"sub": "zap", "scope": "notes:read notes:write"}' \
+            | jq -r .access_token)
+          ZAP_AUTH_HEADER_VALUE="Bearer $token" docker compose -f ci/zap/compose.yaml run --rm zap
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: zap-report
+          path: ci/zap/report.*
+          if-no-files-found: ignore
       - name: Stop the compose stack
         if: always()
         run: docker compose down --volumes

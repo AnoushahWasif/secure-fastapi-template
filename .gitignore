@@ -25,3 +25,8 @@ crash.log
 .DS_Store
 .vscode/
 .idea/
+
+# CI scan output
+app.tar
+sbom.cdx.json
+ci/zap/report.*
