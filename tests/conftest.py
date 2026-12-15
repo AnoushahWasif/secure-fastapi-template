@@ -17,6 +17,7 @@ from app.notes import repository
 from app.notes.ids import new_note_id
 from app.notes.repository import NotesRepository
 from app.notes.storage import create_table
+from app.routes.notes import notes_repository
 from app.settings import Settings
 from tests.tokens import settings_for, verifier
 
@@ -86,6 +87,15 @@ def notes(aws: None, monkeypatch: pytest.MonkeyPatch) -> NotesRepository:
     clock = itertools.count(1_700_000_000_000)
     monkeypatch.setattr(repository, "new_note_id", lambda: new_note_id(now_ms=next(clock)))
     return NotesRepository(create_table(boto3.resource("dynamodb"), "notes"))
+
+
+@pytest.fixture
+def api(notes: NotesRepository) -> Iterator[TestClient]:
+    """The app with its notes stored in the moto table from the `notes` fixture."""
+    app = build_app()
+    app.dependency_overrides[notes_repository] = lambda: notes
+    with TestClient(app) as test_client:
+        yield test_client
 
 
 @pytest.fixture(autouse=True)
