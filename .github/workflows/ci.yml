@@ -25,6 +25,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --locked
+      - name: requirements.txt matches uv.lock
+        # The image installs from requirements.txt, so a lock change without a fresh export would ship old code.
+        run: |
+          make requirements
+          git diff --exit-code requirements.txt
       - name: Lint
         run: |
           uv run ruff check .
