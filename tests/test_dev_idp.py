@@ -67,7 +67,7 @@ def test_a_dev_token_works_against_a_local_app_end_to_end(idp: DevIdentityProvid
 
 def test_the_scope_asked_for_is_the_scope_granted(idp: DevIdentityProvider, notes: NotesRepository) -> None:
     with _local_app(idp, notes) as client:
-        headers = {"Authorization": f"Bearer {_token(idp, scope='notes:read')}"}
+        headers = {"Authorization": f"Bearer {_token(idp, scope='notes/read')}"}
 
         assert client.get("/v1/notes", headers=headers).status_code == 200
         assert client.post("/v1/notes", json={"title": "x"}, headers=headers).status_code == 403
@@ -114,7 +114,7 @@ def test_tokens_carry_the_dev_issuer_and_a_short_expiry(idp: DevIdentityProvider
         b'{"sub": ""}',
         b'{"sub": 42}',
         json.dumps({"sub": "x" * 256}).encode(),
-        b'{"sub": "alice", "scope": ["notes:read"]}',
+        b'{"sub": "alice", "scope": ["notes/read"]}',
     ],
     ids=["empty", "not-json", "list", "no-sub", "empty-sub", "sub-not-string", "oversized-sub", "scope-not-string"],
 )

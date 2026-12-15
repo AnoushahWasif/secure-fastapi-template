@@ -48,7 +48,7 @@ To try the API locally you need Docker. `compose.yaml` starts the app, DynamoDB 
 
 ```
 docker compose up --build
-TOKEN=$(curl -s -X POST localhost:9000/token -d '{"sub": "alice", "scope": "notes:read notes:write"}' | jq -r .access_token)
+TOKEN=$(curl -s -X POST localhost:9000/token -d '{"sub": "alice", "scope": "notes/read notes/write"}' | jq -r .access_token)
 curl -s -X POST localhost:8000/v1/notes -H "Authorization: Bearer $TOKEN" -H "content-type: application/json" -d '{"title": "hello"}'
 curl -s localhost:8000/v1/notes -H "Authorization: Bearer $TOKEN"
 ```
@@ -56,10 +56,10 @@ curl -s localhost:8000/v1/notes -H "Authorization: Bearer $TOKEN"
 | Route | Scope |
 |---|---|
 | `GET /health` | none |
-| `POST /v1/notes` | `notes:write` |
-| `GET /v1/notes?limit=20&page_token=...` | `notes:read` |
-| `GET /v1/notes/{id}` | `notes:read` |
-| `DELETE /v1/notes/{id}` | `notes:write` |
+| `POST /v1/notes` | `notes/write` |
+| `GET /v1/notes?limit=20&page_token=...` | `notes/read` |
+| `GET /v1/notes/{id}` | `notes/read` |
+| `DELETE /v1/notes/{id}` | `notes/write` |
 
 Settings come from `APP_` environment variables; see [.env.example](.env.example). Outside local runs the issuer and key URLs must be https.
 

@@ -52,7 +52,7 @@ flowchart LR
 
 1. The client sends `POST /v1/notes` with `Authorization: Bearer <token>` and a JSON body.
 2. API Gateway throttles (a set rate and burst for the whole API) and passes the request to Lambda. The Web Adapter turns the Lambda event back into an HTTP request, so FastAPI runs unchanged.
-3. The auth dependency checks the token: signature against the issuer's keys, an allowed algorithm (RS256 only), issuer, audience, expiry, not-before. The `sub` claim becomes the owner. The route needs the `notes:write` scope.
+3. The auth dependency checks the token: signature against the issuer's keys, an allowed algorithm (RS256 only), issuer, audience, expiry, not-before. The `sub` claim becomes the owner. The route needs the `notes/write` scope.
 4. Pydantic checks the body: a title of 1 to 200 characters, a body of up to 10,000, no extra fields.
 5. The repository writes the item with `owner = sub`. Every read and delete queries by owner, so another user's note id returns 404, the same as a missing one.
 6. The response has security headers set by middleware. Errors are problem-details JSON with a request id and nothing internal.
@@ -83,7 +83,8 @@ flowchart LR
   - Keys are cached. An unknown `kid` triggers at most one refetch a minute, so forged tokens can't make the app hammer the issuer.
   - Keys come over https only (plain http is allowed in local runs, for the dev identity provider), and the fetch doesn't follow redirects.
   - The token's `sub` becomes the note owner, so it must be a string of 1 to 255 characters.
-  - Open question for day 7: Cognito access tokens carry `client_id` instead of `aud`, so the audience check needs mapping onto that, or a pre-token-generation trigger that adds `aud`.
+  - Cognito access tokens have no `aud`. With `APP_OIDC_AUDIENCE_CLAIM=client_id`, the token's `client_id` must be the app client's id and `token_use` must be `access`, so an ID token for the same client is refused. A pre-token-generation Lambda that adds `aud` was the other option, but it means one more function to run and pay for.
+  - Scopes are `notes/read` and `notes/write`. Cognito always writes custom scopes as `<resource server>/<scope>`, so `notes:read` couldn't be issued by it at all.
 - Local runs: `scripts/dev_idp.py` serves a dev key set and mints tokens. It speaks plain http, and outside local runs the app only accepts https issuer and key URLs, so it refuses to start pointed at the dev one.
 
 **4. Authorization by owner in the query, not after it.**

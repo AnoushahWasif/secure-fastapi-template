@@ -5,7 +5,7 @@ import time
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import jwt
 from fastapi import Depends, Request
@@ -118,14 +118,22 @@ class Principal:
 
 
 class TokenVerifier:
-    def __init__(self, issuer: str, audience: str, keys: KeySet) -> None:
+    def __init__(
+        self, issuer: str, audience: str, keys: KeySet, audience_claim: Literal["aud", "client_id"] = "aud"
+    ) -> None:
         self._issuer = issuer
         self._audience = audience
         self._keys = keys
+        self._audience_claim = audience_claim
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "TokenVerifier":
-        return cls(settings.oidc_issuer, settings.oidc_audience, KeySet(settings.oidc_jwks_url))
+        return cls(
+            settings.oidc_issuer,
+            settings.oidc_audience,
+            KeySet(settings.oidc_jwks_url),
+            settings.oidc_audience_claim,
+        )
 
     def verify(self, token: str) -> Principal:
         """Raises jwt.InvalidTokenError for any token we shouldn't trust, KeySetUnavailableError if we can't tell."""
@@ -137,15 +145,20 @@ class TokenVerifier:
         key = self._keys.get(kid)
         if key is None:
             raise jwt.InvalidTokenError("unknown kid")
+        by_aud = self._audience_claim == "aud"
         claims = jwt.decode(
             token,
             key.key,
             algorithms=ALGORITHMS,
             issuer=self._issuer,
-            audience=self._audience,
+            audience=self._audience if by_aud else None,
             leeway=LEEWAY_SECONDS,
-            options={"require": ["exp", "iss", "aud", "sub"]},
+            options={"require": ["exp", "iss", "sub", self._audience_claim], "verify_aud": by_aud},
         )
+        # Cognito: the app client is in `client_id`, and `token_use` tells an access token from an ID token. A plain
+        # ID token has no `client_id` and already fails the require above; this catches the rest.
+        if not by_aud and (claims["client_id"] != self._audience or claims.get("token_use") != "access"):
+            raise jwt.InvalidTokenError("wrong client or not an access token")
         subject, scope = claims["sub"], claims.get("scope", "")
         # The subject becomes the owner of every note, so it has to be a real, bounded string.
         if not isinstance(subject, str) or not 1 <= len(subject) <= 255:
@@ -159,7 +172,7 @@ _bearer = HTTPBearer(auto_error=False)
 
 
 class Scope:
-    """A route's auth check: `Annotated[Principal, Depends(Scope("notes:read"))]`.
+    """A route's auth check: `Annotated[Principal, Depends(Scope("notes/read"))]`.
 
     Every route except the public ones must have one; tests/test_routes.py fails on a route without it
     (THREAT_MODEL E1).

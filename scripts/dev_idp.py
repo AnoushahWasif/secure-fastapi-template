@@ -5,7 +5,7 @@ memory and changes on every start. It speaks plain http, which the app's setting
 APP_ENVIRONMENT=local, so a test or production run can't be pointed at it (THREAT_MODEL S4).
 
     uv run python scripts/dev_idp.py
-    curl -s -X POST localhost:9000/token -d '{"sub": "alice", "scope": "notes:read notes:write"}'
+    curl -s -X POST localhost:9000/token -d '{"sub": "alice", "scope": "notes/read notes/write"}'
 """
 
 import argparse
@@ -23,7 +23,7 @@ from app.settings import DEV_ISSUER
 
 TOKEN_SECONDS = 15 * 60
 MAX_REQUEST_BYTES = 4096
-DEFAULT_SCOPE = "notes:read notes:write"
+DEFAULT_SCOPE = "notes/read notes/write"
 
 
 class DevIdentityProvider(ThreadingHTTPServer):
@@ -79,7 +79,7 @@ class _Handler(BaseHTTPRequestHandler):
         scope = request.get("scope", DEFAULT_SCOPE) if isinstance(request, dict) else None
         # The same limits the app puts on `sub`, so a token from here never fails for a reason a real one wouldn't.
         if not isinstance(subject, str) or not 1 <= len(subject) <= 255 or not isinstance(scope, str):
-            self._send(400, {"error": "invalid_request", "hint": 'send {"sub": "alice", "scope": "notes:read"}'})
+            self._send(400, {"error": "invalid_request", "hint": 'send {"sub": "alice", "scope": "notes/read"}'})
             return
         token = self._idp.mint(subject, scope)
         self._send(200, {"access_token": token, "token_type": "Bearer", "expires_in": TOKEN_SECONDS})

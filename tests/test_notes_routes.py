@@ -10,8 +10,8 @@ from tests.tokens import mint
 
 ALICE = {"Authorization": f"Bearer {mint(sub='alice-sub')}"}
 BOB = {"Authorization": f"Bearer {mint(sub='bob-sub')}"}
-READ_ONLY = {"Authorization": f"Bearer {mint(sub='alice-sub', scope='notes:read')}"}
-WRITE_ONLY = {"Authorization": f"Bearer {mint(sub='alice-sub', scope='notes:write')}"}
+READ_ONLY = {"Authorization": f"Bearer {mint(sub='alice-sub', scope='notes/read')}"}
+WRITE_ONLY = {"Authorization": f"Bearer {mint(sub='alice-sub', scope='notes/write')}"}
 
 
 def _create(api: TestClient, title: str = "Groceries", headers: dict[str, str] = ALICE) -> dict[str, Any]:

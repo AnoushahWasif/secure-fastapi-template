@@ -52,7 +52,7 @@ def build_app(settings: Settings | None = None, token_verifier: TokenVerifier | 
         return {}
 
     @router.get("/whoami")
-    def whoami(user: Annotated[Principal, Depends(Scope("test:read"))]) -> dict[str, str]:
+    def whoami(user: Annotated[Principal, Depends(Scope("test/read"))]) -> dict[str, str]:
         return {"subject": user.subject}
 
     app.include_router(router)

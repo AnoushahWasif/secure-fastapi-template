@@ -33,8 +33,8 @@ def notes_repository(request: Request) -> NotesRepository:
     return per_thread()
 
 
-Reader = Annotated[Principal, Depends(Scope("notes:read"))]
-Writer = Annotated[Principal, Depends(Scope("notes:write"))]
+Reader = Annotated[Principal, Depends(Scope("notes/read"))]
+Writer = Annotated[Principal, Depends(Scope("notes/write"))]
 Notes = Annotated[NotesRepository, Depends(notes_repository)]
 
 NOT_FOUND = "The note doesn't exist"

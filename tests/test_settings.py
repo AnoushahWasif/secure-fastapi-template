@@ -48,3 +48,12 @@ def test_the_identity_provider_comes_from_the_environment(monkeypatch: pytest.Mo
     settings = Settings()
 
     assert (settings.oidc_issuer, settings.oidc_audience) == (HTTPS_ISSUER, "my-api")
+
+
+def test_the_audience_claim_is_aud_or_client_id_and_nothing_else(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert Settings().oidc_audience_claim == "aud"
+    monkeypatch.setenv("APP_OIDC_AUDIENCE_CLAIM", "client_id")
+    assert Settings().oidc_audience_claim == "client_id"
+    monkeypatch.setenv("APP_OIDC_AUDIENCE_CLAIM", "azp")
+    with pytest.raises(ValidationError, match="oidc_audience_claim"):
+        Settings()
