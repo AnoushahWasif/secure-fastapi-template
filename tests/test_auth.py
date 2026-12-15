@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.auth import MAX_TOKEN_BYTES, KeySet, TokenVerifier
 from app.logs import JsonFormatter
 from tests.conftest import build_app
-from tests.tokens import AUDIENCE, ISSUER, JWKS_URL, OTHER_KEY, hs256_with_public_key, mint, unsigned
+from tests.tokens import AUDIENCE, ISSUER, JWKS_URL, OTHER_KEY, hs256_with_public_key, jwks, mint, unsigned
 
 NOW = int(time.time())
 
@@ -118,3 +118,39 @@ def test_the_reason_a_token_failed_is_logged_but_never_the_token(
     assert "Token refused: ExpiredSignatureError" in written
     assert token not in written
     assert token.split(".")[2] not in written
+
+
+def _cognito_client() -> TestClient:
+    keys = KeySet(JWKS_URL, fetch=lambda _url: jwks())
+    return TestClient(build_app(token_verifier=TokenVerifier(ISSUER, AUDIENCE, keys, audience_claim="client_id")))
+
+
+def _cognito(**overrides: Any) -> str:
+    """What a Cognito access token carries: no `aud`, the app client in `client_id`, and token_use=access."""
+    return mint(**({"aud": None, "client_id": AUDIENCE, "token_use": "access"} | overrides))
+
+
+def test_in_client_id_mode_a_cognito_access_token_gets_through() -> None:
+    with _cognito_client() as client:
+        assert _whoami(client, _cognito()).status_code == 200
+
+
+COGNITO_BAD_TOKENS = {
+    "id-token": mint(token_use="id"),
+    "id-token-with-client-id": _cognito(token_use="id"),
+    "no-token-use": _cognito(token_use=None),
+    "another-app-client": _cognito(client_id="someone-elses-client"),
+    "aud-but-no-client-id": mint(),
+    "client-id-not-a-string": _cognito(client_id=["notes-api"]),
+}
+
+
+@pytest.mark.parametrize("token", COGNITO_BAD_TOKENS.values(), ids=COGNITO_BAD_TOKENS.keys())
+def test_in_client_id_mode_anything_but_our_clients_access_token_is_refused(token: str) -> None:
+    with _cognito_client() as client:
+        assert _whoami(client, token).status_code == 401
+
+
+def test_in_aud_mode_a_cognito_access_token_is_refused(client: TestClient) -> None:
+    # The default: a token with no `aud` doesn't get in just because it names us in `client_id`.
+    assert _whoami(client, _cognito()).status_code == 401
