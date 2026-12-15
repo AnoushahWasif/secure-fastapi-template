@@ -60,6 +60,20 @@ jobs:
       - name: Semgrep
         run: docker compose -f ci/compose.yaml run --rm semgrep
 
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: pip-audit on what the image installs
+        run: make audit
+
   image:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -73,6 +87,21 @@ jobs:
           docker build --target dev-tools --tag dev-tools:ci .
       - name: Check the image
         run: ci/check_image.sh app:ci
+      - name: Trivy, image
+        # Fails on a HIGH or CRITICAL with a fix available, or a secret baked into a layer. Unfixable CVEs are
+        # left out: there's nothing to do about them but wait, and Dependabot brings the fix when it lands.
+        run: |
+          docker save app:ci --output app.tar
+          docker compose -f ci/compose.yaml run --rm trivy image --input app.tar --scanners vuln,secret             --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml --exit-code 1
+      - name: SBOM
+        if: always()
+        run: docker compose -f ci/compose.yaml run --rm trivy image --input app.tar --format cyclonedx --output sbom.cdx.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: sbom
+          path: sbom.cdx.json
+          if-no-files-found: error
       - name: Run the compose stack
         run: |
           docker compose up --detach --build

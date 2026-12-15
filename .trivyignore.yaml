@@ -1,0 +1,8 @@
+# Vulnerabilities Trivy may skip, each with why and, if we're waiting on a fix, the date it stops applying.
+# After `expired_at` the entry is ignored and the build fails again, so nothing stays hidden for long.
+#
+# vulnerabilities:
+#   - id: CVE-0000-00000
+#     statement: "libfoo in the base image; no fixed Debian package yet"
+#     expired_at: 2027-01-31
+vulnerabilities: []
