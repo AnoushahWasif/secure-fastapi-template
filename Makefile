@@ -8,7 +8,7 @@ lint:
 	uv run ruff format --check .
 
 types:
-	uv run mypy app tests
+	uv run mypy app tests scripts
 
 test:
 	uv run pytest
