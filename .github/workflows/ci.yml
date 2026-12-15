@@ -92,7 +92,8 @@ jobs:
         # left out: there's nothing to do about them but wait, and Dependabot brings the fix when it lands.
         run: |
           docker save app:ci --output app.tar
-          docker compose -f ci/compose.yaml run --rm trivy image --input app.tar --scanners vuln,secret             --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml --exit-code 1
+          docker compose -f ci/compose.yaml run --rm trivy image --input app.tar --scanners vuln,secret \
+            --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml --exit-code 1
       - name: SBOM
         if: always()
         run: docker compose -f ci/compose.yaml run --rm trivy image --input app.tar --format cyclonedx --output sbom.cdx.json
