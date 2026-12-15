@@ -89,6 +89,11 @@ run "limits_that_cap_the_bill_are_set" {
   }
 
   assert {
+    condition     = aws_lambda_function.app.tracing_config[0].mode == "Active"
+    error_message = "X-Ray tracing must be on."
+  }
+
+  assert {
     condition     = aws_cloudwatch_log_group.app.retention_in_days == 30 && aws_cloudwatch_log_group.access.retention_in_days == 30
     error_message = "Logs are kept 30 days (THREAT_MODEL R1)."
   }

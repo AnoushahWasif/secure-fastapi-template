@@ -30,6 +30,13 @@ data "aws_iam_policy_document" "app" {
   }
 }
 
+# X-Ray's writes can't be scoped to a resource, so they come from AWS's managed write-only policy rather than a
+# wildcard in ours.
+resource "aws_iam_role_policy_attachment" "xray" {
+  role       = aws_iam_role.app.name
+  policy_arn = "arn:aws:iam::aws:policy/AWSXRayDaemonWriteAccess"
+}
+
 resource "aws_iam_role_policy" "app" {
   name   = "${var.name}-app"
   role   = aws_iam_role.app.id
@@ -52,6 +59,11 @@ resource "aws_lambda_function" "app" {
     log_group  = aws_cloudwatch_log_group.app.name
   }
 
+  # A trace per request through API Gateway, Lambda and DynamoDB. Free up to 100,000 traces a month.
+  tracing_config {
+    mode = "Active"
+  }
+
   # The same settings as a local run, pointed at Cognito. Production refuses a plain-http issuer at startup.
   environment {
     variables = {
@@ -64,5 +76,5 @@ resource "aws_lambda_function" "app" {
     }
   }
 
-  depends_on = [aws_iam_role_policy.app]
+  depends_on = [aws_iam_role_policy.app, aws_iam_role_policy_attachment.xray]
 }
