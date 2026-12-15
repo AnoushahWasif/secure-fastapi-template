@@ -12,6 +12,8 @@ data "aws_iam_policy_document" "lambda_trust" {
 resource "aws_iam_role" "app" {
   name               = "${var.name}-app"
   assume_role_policy = data.aws_iam_policy_document.lambda_trust.json
+  # Caps the role at its table, its logs and X-Ray, whatever policy is attached (bootstrap/github.tf).
+  permissions_boundary = var.permissions_boundary_arn
 }
 
 # Only what the repository calls, on this one table, and writing to its own log group (THREAT_MODEL E2).

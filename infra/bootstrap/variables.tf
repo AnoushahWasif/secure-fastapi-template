@@ -41,3 +41,30 @@ variable "images_to_keep" {
   type        = number
   default     = 3
 }
+
+variable "github_repository" {
+  description = "owner/repo whose deploy workflow may assume the deploy role."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$", var.github_repository))
+    error_message = "Use owner/repo, with no wildcards: a pattern would let other repositories deploy."
+  }
+}
+
+variable "github_environment" {
+  description = "The GitHub environment the deploy job runs in. Give it a required reviewer in the repo settings."
+  type        = string
+  default     = "aws"
+
+  validation {
+    condition     = can(regex("^[A-Za-z0-9._-]+$", var.github_environment))
+    error_message = "Use a plain environment name, with no wildcards."
+  }
+}
+
+variable "create_github_oidc_provider" {
+  description = "False if the account already has GitHub's OIDC provider (there can be only one per account)."
+  type        = bool
+  default     = true
+}

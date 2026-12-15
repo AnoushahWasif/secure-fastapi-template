@@ -66,3 +66,13 @@ variable "deletion_protection" {
   type        = bool
   default     = true
 }
+
+variable "permissions_boundary_arn" {
+  description = "The bootstrap stack's app_permissions_boundary_arn. The deploy role can't create the app role without it."
+  type        = string
+
+  validation {
+    condition     = can(regex("^arn:aws:iam::[0-9]{12}:policy/.+$", var.permissions_boundary_arn))
+    error_message = "Give the boundary policy's ARN from the bootstrap stack's outputs."
+  }
+}

@@ -48,7 +48,8 @@ mock_provider "aws" {
 }
 
 variables {
-  image_uri = "123456789012.dkr.ecr.eu-west-2.amazonaws.com/notes-api@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  image_uri                = "123456789012.dkr.ecr.eu-west-2.amazonaws.com/notes-api@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+  permissions_boundary_arn = "arn:aws:iam::123456789012:policy/notes-api-app-boundary"
 }
 
 run "the_app_runs_in_production_against_cognito" {
@@ -96,6 +97,15 @@ run "limits_that_cap_the_bill_are_set" {
   assert {
     condition     = aws_cloudwatch_log_group.app.retention_in_days == 30 && aws_cloudwatch_log_group.access.retention_in_days == 30
     error_message = "Logs are kept 30 days (THREAT_MODEL R1)."
+  }
+}
+
+run "the_app_role_carries_the_boundary" {
+  command = apply
+
+  assert {
+    condition     = aws_iam_role.app.permissions_boundary == "arn:aws:iam::123456789012:policy/notes-api-app-boundary"
+    error_message = "Without the boundary the deploy role can't create the app role, and nothing caps it."
   }
 }
 
