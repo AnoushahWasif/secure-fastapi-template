@@ -4,10 +4,22 @@ import threading
 import time
 import urllib.request
 from collections.abc import Callable
-from typing import Any
+from dataclasses import dataclass
+from typing import Annotated, Any
 
+import jwt
+from fastapi import Depends, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWK, PyJWKSet
+from starlette.exceptions import HTTPException
 
+from app.settings import Settings
+
+# Never read from the token header: a token can't pick a weaker algorithm, `none`, or HS256 keyed with our
+# public key (THREAT_MODEL S1).
+ALGORITHMS = ["RS256"]
+LEEWAY_SECONDS = 30
+MAX_TOKEN_BYTES = 8 * 1024
 MAX_JWKS_BYTES = 64 * 1024
 FETCH_TIMEOUT_SECONDS = 5
 
@@ -97,3 +109,86 @@ def _signing_keys(document: dict[str, Any]) -> dict[str, PyJWK]:
     if not keys:
         raise ValueError("the key set has no RSA signing keys")
     return keys
+
+
+@dataclass(frozen=True)
+class Principal:
+    subject: str
+    scopes: frozenset[str]
+
+
+class TokenVerifier:
+    def __init__(self, issuer: str, audience: str, keys: KeySet) -> None:
+        self._issuer = issuer
+        self._audience = audience
+        self._keys = keys
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> "TokenVerifier":
+        return cls(settings.oidc_issuer, settings.oidc_audience, KeySet(settings.oidc_jwks_url))
+
+    def verify(self, token: str) -> Principal:
+        """Raises jwt.InvalidTokenError for any token we shouldn't trust, KeySetUnavailableError if we can't tell."""
+        if len(token) > MAX_TOKEN_BYTES:
+            raise jwt.InvalidTokenError("token too long")
+        kid = jwt.get_unverified_header(token).get("kid")
+        if not isinstance(kid, str):
+            raise jwt.InvalidTokenError("no kid")
+        key = self._keys.get(kid)
+        if key is None:
+            raise jwt.InvalidTokenError("unknown kid")
+        claims = jwt.decode(
+            token,
+            key.key,
+            algorithms=ALGORITHMS,
+            issuer=self._issuer,
+            audience=self._audience,
+            leeway=LEEWAY_SECONDS,
+            options={"require": ["exp", "iss", "aud", "sub"]},
+        )
+        subject, scope = claims["sub"], claims.get("scope", "")
+        # The subject becomes the owner of every note, so it has to be a real, bounded string.
+        if not isinstance(subject, str) or not 1 <= len(subject) <= 255:
+            raise jwt.InvalidTokenError("bad sub")
+        if not isinstance(scope, str):
+            raise jwt.InvalidTokenError("bad scope")
+        return Principal(subject=subject, scopes=frozenset(scope.split()))
+
+
+_bearer = HTTPBearer(auto_error=False)
+
+
+class Scope:
+    """A route's auth check: `Annotated[Principal, Depends(Scope("notes:read"))]`.
+
+    Every route except the public ones must have one; tests/test_routes.py fails on a route without it
+    (THREAT_MODEL E1).
+    """
+
+    def __init__(self, scope: str) -> None:
+        self.scope = scope
+
+    def __call__(
+        self, request: Request, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]
+    ) -> Principal:
+        if credentials is None:
+            raise HTTPException(401, "Sign-in required", headers={"WWW-Authenticate": "Bearer"})
+        verifier: TokenVerifier = request.app.state.token_verifier
+        try:
+            principal = verifier.verify(credentials.credentials)
+        except KeySetUnavailableError:
+            raise HTTPException(503, "Sign-in isn't available right now") from None
+        except jwt.InvalidTokenError as error:
+            # Why it failed goes to the log, not to the caller: telling a forger which check caught them helps
+            # them fix the forgery.
+            log.info("Token refused: %s", type(error).__name__)
+            raise HTTPException(
+                401, "The token isn't valid", headers={"WWW-Authenticate": 'Bearer error="invalid_token"'}
+            ) from None
+        if self.scope not in principal.scopes:
+            raise HTTPException(
+                403,
+                "The token doesn't allow this",
+                headers={"WWW-Authenticate": f'Bearer error="insufficient_scope", scope="{self.scope}"'},
+            )
+        return principal
