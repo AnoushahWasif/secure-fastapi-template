@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     # and HttpUrl would add a trailing slash.
     oidc_issuer: str = Field(default=DEV_ISSUER, max_length=512)
     oidc_audience: str = Field(default="notes-api", min_length=1, max_length=255)
+    # Which claim must equal oidc_audience. Most providers put it in `aud`. Cognito access tokens have no `aud`:
+    # set `client_id` and the app client's id as the audience.
+    oidc_audience_claim: Literal["aud", "client_id"] = "aud"
     oidc_jwks_url: str = Field(default=f"{DEV_ISSUER}/.well-known/jwks.json", max_length=512)
 
     @model_validator(mode="after")
