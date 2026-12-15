@@ -159,7 +159,7 @@ _bearer = HTTPBearer(auto_error=False)
 
 
 class Scope:
-    """A route's auth check: `Annotated[Principal, Depends(Scope("notes:read"))]`.
+    """A route's auth check: `Annotated[Principal, Depends(Scope("notes/read"))]`.
 
     Every route except the public ones must have one; tests/test_routes.py fails on a route without it
     (THREAT_MODEL E1).

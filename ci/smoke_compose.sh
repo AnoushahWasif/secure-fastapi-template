@@ -14,7 +14,7 @@ expect() { # expect <name> <status> <curl args...>
   [[ $got == "$want" ]] && pass "$name ($got)" || { fail "$name: wanted $want, got $got"; cat /tmp/body; echo; }
 }
 token() {
-  curl -sf -X POST http://127.0.0.1:9000/token -d "{\"sub\": \"$1\", \"scope\": \"notes:read notes:write\"}" \
+  curl -sf -X POST http://127.0.0.1:9000/token -d "{\"sub\": \"$1\", \"scope\": \"notes/read notes/write\"}" \
     | jq -r .access_token
 }
 

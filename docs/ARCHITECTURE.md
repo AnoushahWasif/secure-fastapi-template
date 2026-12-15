@@ -52,7 +52,7 @@ flowchart LR
 
 1. The client sends `POST /v1/notes` with `Authorization: Bearer <token>` and a JSON body.
 2. API Gateway throttles (a set rate and burst for the whole API) and passes the request to Lambda. The Web Adapter turns the Lambda event back into an HTTP request, so FastAPI runs unchanged.
-3. The auth dependency checks the token: signature against the issuer's keys, an allowed algorithm (RS256 only), issuer, audience, expiry, not-before. The `sub` claim becomes the owner. The route needs the `notes:write` scope.
+3. The auth dependency checks the token: signature against the issuer's keys, an allowed algorithm (RS256 only), issuer, audience, expiry, not-before. The `sub` claim becomes the owner. The route needs the `notes/write` scope.
 4. Pydantic checks the body: a title of 1 to 200 characters, a body of up to 10,000, no extra fields.
 5. The repository writes the item with `owner = sub`. Every read and delete queries by owner, so another user's note id returns 404, the same as a missing one.
 6. The response has security headers set by middleware. Errors are problem-details JSON with a request id and nothing internal.

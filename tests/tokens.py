@@ -56,7 +56,7 @@ def claims(**overrides: Any) -> dict[str, Any]:
         "iss": ISSUER,
         "aud": AUDIENCE,
         "sub": "alice-sub",
-        "scope": "notes:read notes:write test:read",
+        "scope": "notes/read notes/write test/read",
         "iat": now,
         "exp": now + 300,
     }

@@ -57,7 +57,7 @@ BAD_TOKENS = {
     "empty-subject": mint(sub=""),
     "oversized-subject": mint(sub="x" * 256),
     "subject-not-a-string": mint(sub=42),
-    "scope-not-a-string": mint(scope=["test:read"]),
+    "scope-not-a-string": mint(scope=["test/read"]),
 }
 
 
@@ -83,14 +83,14 @@ def test_an_audience_list_including_ours_is_accepted(client: TestClient) -> None
 
 
 def test_a_valid_token_without_the_scope_is_forbidden(client: TestClient) -> None:
-    response = _whoami(client, mint(scope="notes:read"))
+    response = _whoami(client, mint(scope="notes/read"))
 
     assert response.status_code == 403
-    assert response.headers["www-authenticate"] == 'Bearer error="insufficient_scope", scope="test:read"'
+    assert response.headers["www-authenticate"] == 'Bearer error="insufficient_scope", scope="test/read"'
     assert response.json()["title"] == "The token doesn't allow this"
 
 
-@pytest.mark.parametrize("scope", [None, "", "test:readx", "TEST:READ", "test:read-only"])
+@pytest.mark.parametrize("scope", [None, "", "test/readx", "TEST:READ", "test/read-only"])
 def test_scopes_match_exactly(client: TestClient, scope: str | None) -> None:
     assert _whoami(client, mint(scope=scope)).status_code == 403
 

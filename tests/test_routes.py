@@ -52,8 +52,8 @@ def test_the_inventory_sees_every_route_with_the_scope_it_asks_for() -> None:
         ("GET", "/openapi.json"): set(),
         ("HEAD", "/openapi.json"): set(),
         ("GET", "/health"): set(),
-        ("POST", "/v1/notes"): {"notes:write"},
-        ("GET", "/v1/notes"): {"notes:read"},
-        ("GET", "/v1/notes/{note_id}"): {"notes:read"},
-        ("DELETE", "/v1/notes/{note_id}"): {"notes:write"},
+        ("POST", "/v1/notes"): {"notes/write"},
+        ("GET", "/v1/notes"): {"notes/read"},
+        ("GET", "/v1/notes/{note_id}"): {"notes/read"},
+        ("DELETE", "/v1/notes/{note_id}"): {"notes/write"},
     }
