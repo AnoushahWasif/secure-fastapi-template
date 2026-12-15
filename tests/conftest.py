@@ -1,14 +1,16 @@
 import itertools
 import logging
 from collections.abc import Iterator
+from typing import Annotated
 
 import boto3
 import pytest
-from fastapi import APIRouter, FastAPI, Request, Response
+from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from fastapi.testclient import TestClient
 from moto import mock_aws
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.auth import Principal, Scope, TokenVerifier
 from app.logs import _JsonHandler
 from app.main import create_app
 from app.notes import repository
@@ -16,6 +18,7 @@ from app.notes.ids import new_note_id
 from app.notes.repository import NotesRepository
 from app.notes.storage import create_table
 from app.settings import Settings
+from tests.tokens import settings_for, verifier
 
 PLANTED_SECRET = "planted-secret-7f3a"
 
@@ -25,9 +28,9 @@ class Echo(BaseModel):
     name: str = Field(max_length=5)
 
 
-def build_app(settings: Settings | None = None) -> FastAPI:
+def build_app(settings: Settings | None = None, token_verifier: TokenVerifier | None = None) -> FastAPI:
     """The real app plus routes that only exist in tests, to reach the error paths."""
-    app = create_app(settings or Settings(environment="test"))
+    app = create_app(settings or settings_for(), token_verifier or verifier())
     router = APIRouter(prefix="/_test")
 
     @router.post("/echo")
@@ -46,6 +49,10 @@ def build_app(settings: Settings | None = None) -> FastAPI:
     async def cached(response: Response) -> dict[str, str]:
         response.headers["Cache-Control"] = "max-age=60"
         return {}
+
+    @router.get("/whoami")
+    def whoami(user: Annotated[Principal, Depends(Scope("test:read"))]) -> dict[str, str]:
+        return {"subject": user.subject}
 
     app.include_router(router)
     return app

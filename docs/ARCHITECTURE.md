@@ -81,6 +81,9 @@ flowchart LR
 - Checks:
   - Algorithms come from a fixed list (RS256), never from the token header.
   - Keys are cached. An unknown `kid` triggers at most one refetch a minute, so forged tokens can't make the app hammer the issuer.
+  - Keys come over https only (plain http is allowed in local runs, for the dev identity provider), and the fetch doesn't follow redirects.
+  - The token's `sub` becomes the note owner, so it must be a string of 1 to 255 characters.
+  - Open question for day 7: Cognito access tokens carry `client_id` instead of `aud`, so the audience check needs mapping onto that, or a pre-token-generation trigger that adds `aud`.
 - Local runs: `scripts/dev_idp.py` serves a dev key set and mints tokens. The app refuses to start in production if the issuer is the dev one.
 
 **4. Authorization by owner in the query, not after it.**
