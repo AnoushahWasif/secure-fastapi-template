@@ -3,5 +3,6 @@
 !app/
 !scripts/__init__.py
 !scripts/dev_idp.py
+!scripts/create_local_table.py
 !requirements.txt
 **/__pycache__

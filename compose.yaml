@@ -1,0 +1,56 @@
+# Local runs only: the app, DynamoDB Local and the dev identity provider. Ports are bound to 127.0.0.1, so
+# nothing here is reachable from the network. `docker compose up --build`, then see the README for a token.
+name: notes
+
+x-local: &local
+  APP_ENVIRONMENT: local
+  APP_DYNAMODB_ENDPOINT_URL: http://dynamodb:8000
+  AWS_DEFAULT_REGION: eu-west-2
+  # DynamoDB Local takes any keys. Placeholders, so boto3 never goes looking for real ones.
+  AWS_ACCESS_KEY_ID: local
+  AWS_SECRET_ACCESS_KEY: local
+
+x-hardened: &hardened
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:3.3.2@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
+    # In memory: nothing survives a restart. -sharedDb so every client sees one database whatever its keys.
+    command: ["-jar", "DynamoDBLocal.jar", "-inMemory", "-sharedDb"]
+    # Also on the host, for `make run` outside compose (APP_DYNAMODB_ENDPOINT_URL in .env.example).
+    ports: ["127.0.0.1:8001:8000"]
+
+  table:
+    build: { context: ., target: dev-tools }
+    command: ["python", "-m", "scripts.create_local_table"]
+    environment: *local
+    depends_on: [dynamodb]
+    <<: *hardened
+
+  idp:
+    build: { context: ., target: dev-tools }
+    # The issuer is what the tokens say and what the app expects; the app fetches keys from idp:9000 inside the
+    # compose network. Both are only compared and fetched, so the names don't need to match.
+    command: ["python", "-m", "scripts.dev_idp", "--host", "0.0.0.0", "--issuer", "http://localhost:9000"]
+    ports: ["127.0.0.1:9000:9000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/.well-known/jwks.json', timeout=2)"]
+      interval: 2s
+      retries: 15
+    <<: *hardened
+
+  api:
+    build: { context: ., target: app }
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      <<: *local
+      APP_OIDC_ISSUER: http://localhost:9000
+      APP_OIDC_JWKS_URL: http://idp:9000/.well-known/jwks.json
+    depends_on:
+      table: { condition: service_completed_successfully }
+      idp: { condition: service_healthy }
+    <<: *hardened

@@ -1,0 +1,16 @@
+# Keeps every pin moving: action SHAs, image digests (Dockerfile and compose) and the uv lock. A uv bump also needs
+# `make requirements`; CI fails the PR until requirements.txt matches.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: uv
+    directory: /
+    schedule: { interval: weekly }

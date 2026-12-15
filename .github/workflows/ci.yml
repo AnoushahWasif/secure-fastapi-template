@@ -49,6 +49,13 @@ jobs:
       - name: Build
         run: |
           docker build --target app --tag app:ci .
-          docker build --target dev-idp --tag dev-idp:ci .
+          docker build --target dev-tools --tag dev-tools:ci .
       - name: Check the image
         run: ci/check_image.sh app:ci
+      - name: Run the compose stack
+        run: |
+          docker compose up --detach --build
+          ci/smoke_compose.sh
+      - name: Stop the compose stack
+        if: always()
+        run: docker compose down --volumes
