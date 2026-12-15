@@ -106,7 +106,9 @@ def main() -> None:
     parser.add_argument("--audience", default="notes-api", help="must match APP_OIDC_AUDIENCE")
     args = parser.parse_args()
     server = DevIdentityProvider((args.host, args.port), args.issuer, args.audience)
-    print(f"Dev identity provider on http://{args.host}:{args.port}, issuer {args.issuer}. Local runs only.", flush=True)
+    print(
+        f"Dev identity provider on http://{args.host}:{args.port}, issuer {args.issuer}. Local runs only.", flush=True
+    )
     server.serve_forever()
 
 
