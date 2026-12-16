@@ -42,7 +42,7 @@ STRIDE over the deployed service and the pipeline that builds it. Each mitigatio
 | D3 | A run-away AWS bill | TB4 | A budget alarm applied before anything else. CI never applies | Terraform order; workflow review |
 | E1 | A missing scope check on a new route | TB1 | Routes declare scopes through one dependency. A test lists every route and fails if one has no auth | Route inventory test |
 | E2 | The Lambda role reaching more than its table | TB3 | The role allows only the item actions on this table's ARN, plus its own log group | IAM policy, IaC scan |
-| E3 | A pull request that steals CI secrets | TB4, TB5 | No `pull_request_target`, `contents: read` by default, and the deploy only from the protected environment | Workflow review; a CI check that greps for `pull_request_target` |
+| E3 | A pull request that steals CI secrets | TB4, TB5 | No `pull_request_target`, read-only top-level permissions, `id-token: write` only on a job with an environment, actions pinned by SHA, and the deploy only from the protected environment | `tests/test_check_workflows.py`; actionlint |
 
 ## Known limits
 
