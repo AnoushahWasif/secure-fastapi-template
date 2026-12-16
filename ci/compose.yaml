@@ -45,7 +45,8 @@ services:
 
   terraform:
     image: hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f
-    # Writable for `init`'s .terraform directories. No AWS credentials are passed in: CI never plans or applies.
+    # Writable for `init`'s .terraform directories. CI passes no AWS credentials, so it never plans or applies;
+    # only the deploy workflow hands its short-lived ones in, with -e.
     volumes: ["..:/repo", "terraform-plugins:/plugins"]
     working_dir: /repo
     environment:
