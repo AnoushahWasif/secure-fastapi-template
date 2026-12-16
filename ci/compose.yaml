@@ -35,6 +35,14 @@ services:
     volumes: ["..:/repo", "trivy-cache:/root/.cache/trivy"]
     working_dir: /repo
 
+  # The workflows themselves, with shellcheck on every `run:`. The deploy workflow never runs in CI, so this is
+  # the only check it gets before a real deploy.
+  actionlint:
+    image: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+    volumes: ["..:/repo:ro"]
+    working_dir: /repo
+    command: ["-color"]
+
   terraform:
     image: hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f
     # Writable for `init`'s .terraform directories. No AWS credentials are passed in: CI never plans or applies.
