@@ -1,0 +1,119 @@
+name: Deploy
+
+# Manual only, from main, and every run waits for a reviewer on the aws environment. See docs/DEPLOY.md for the
+# one-time set-up. Nothing here runs on a push or a pull request: CI never touches AWS.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  # No AWS access here. Building runs code from outside the repo (base image, apt, pip), so it happens in a job
+  # that has nothing to steal; the job with credentials only pushes what this one built and scanned.
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        # Without --provenance=false the push is an image index with an attestation, which Lambda refuses.
+        run: docker build --target app --provenance=false --sbom=false --tag app:deploy .
+      - name: Check the image
+        run: ci/check_image.sh app:deploy
+      - name: Trivy, image
+        run: |
+          docker save app:deploy --output app.tar
+          docker compose -f ci/compose.yaml run --rm trivy image --input app.tar --scanners vuln,secret \
+            --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml --exit-code 1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: app.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: aws
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      ECR_REPOSITORY_URL: ${{ vars.ECR_REPOSITORY_URL }}
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_VAR_region: ${{ vars.AWS_REGION }}
+      TF_VAR_permissions_boundary_arn: ${{ vars.APP_PERMISSIONS_BOUNDARY_ARN }}
+    steps:
+      - name: Environment variables are set
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          missing=0
+          for v in AWS_DEPLOY_ROLE_ARN AWS_REGION ECR_REPOSITORY_URL TF_STATE_BUCKET TF_VAR_permissions_boundary_arn; do
+            [[ -n ${!v} ]] || { echo "::error::$v is empty: set it on the aws environment (docs/DEPLOY.md)"; missing=1; }
+          done
+          exit $missing
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: deploy-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Push the image
+        # Tagged with the commit. Tags are immutable in this repository, so a rerun of the same commit can't push
+        # again and deploys the image the first run pushed and scanned.
+        id: image
+        run: |
+          repo=${ECR_REPOSITORY_URL#*/}
+          registry=${ECR_REPOSITORY_URL%%/*}
+          if aws ecr describe-images --repository-name "$repo" --image-ids "imageTag=$GITHUB_SHA" >/dev/null 2>&1; then
+            echo "Image for $GITHUB_SHA is already in ECR."
+          else
+            docker load --input app.tar
+            docker tag app:deploy "$ECR_REPOSITORY_URL:$GITHUB_SHA"
+            aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+            docker push "$ECR_REPOSITORY_URL:$GITHUB_SHA"
+            docker logout "$registry"
+          fi
+          digest=$(aws ecr describe-images --repository-name "$repo" --image-ids "imageTag=$GITHUB_SHA" \
+            --query 'imageDetails[0].imageDigest' --output text)
+          echo "uri=$ECR_REPOSITORY_URL@$digest" >> "$GITHUB_OUTPUT"
+      - name: Terraform apply
+        env:
+          TF_VAR_image_uri: ${{ steps.image.outputs.uri }}
+        run: |
+          tf() {
+            docker compose -f ci/compose.yaml run --rm \
+              -e AWS_ACCESS_KEY_ID -e AWS_SECRET_ACCESS_KEY -e AWS_SESSION_TOKEN -e AWS_REGION \
+              -e TF_VAR_region -e TF_VAR_image_uri -e TF_VAR_permissions_boundary_arn \
+              terraform -chdir=infra/service "$@"
+          }
+          tf init -input=false -lockfile=readonly -backend-config="bucket=$TF_STATE_BUCKET"
+          tf plan -input=false -out=service.tfplan
+          tf apply -input=false service.tfplan
+          tf output -raw api_url > api_url.txt
+      - name: Smoke test the live API
+        run: |
+          api=$(cat api_url.txt)
+          api=${api%/}
+          curl -sf --retry 5 --retry-all-errors --max-time 15 "$api/health"
+          echo
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$api/v1/notes")
+          [[ $code == 401 ]] || { echo "::error::GET /v1/notes without a token gave $code, wanted 401"; exit 1; }
+          echo "Deployed to $api"
