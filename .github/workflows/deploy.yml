@@ -105,8 +105,8 @@ jobs:
               terraform -chdir=infra/service "$@"
           }
           tf init -input=false -lockfile=readonly -backend-config="bucket=$TF_STATE_BUCKET"
-          tf plan -input=false -out=tfplan
-          tf apply -input=false tfplan
+          tf plan -input=false -out=service.tfplan
+          tf apply -input=false service.tfplan
           tf output -raw api_url > api_url.txt
       - name: Smoke test the live API
         run: |
