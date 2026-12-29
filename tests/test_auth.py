@@ -127,7 +127,8 @@ def _cognito_client() -> TestClient:
 
 def _cognito(**overrides: Any) -> str:
     """What a Cognito access token carries: no `aud`, the app client in `client_id`, and token_use=access."""
-    return mint(**({"aud": None, "client_id": AUDIENCE, "token_use": "access"} | overrides))
+    defaults: dict[str, Any] = {"aud": None, "client_id": AUDIENCE, "token_use": "access"}
+    return mint(**(defaults | overrides))
 
 
 def test_in_client_id_mode_a_cognito_access_token_gets_through() -> None:
