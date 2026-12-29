@@ -50,6 +50,7 @@ Every check fails the build on a finding. Scanners run from images pinned by dig
 | Compose smoke test (`ci/smoke_compose.sh`) | the API misbehaving through the real containers | none |
 | OWASP ZAP API scan, signed in with a dev token | any WARN or FAIL | `ci/zap/rules.tsv` |
 | Terraform fmt, validate, `terraform test`, Trivy config | any error, or a HIGH misconfiguration | `.trivyignore.yaml`, with an expiry date |
+| Image pins (`scripts/check_images.py`) | any image in a Dockerfile or compose file without a digest | none |
 | actionlint and shellcheck, plus workflow rules (no `pull_request_target`, actions pinned by SHA, OIDC only with an environment) | any finding | none |
 
 Each run also uploads a CycloneDX SBOM of the image and the ZAP report.
@@ -123,8 +124,8 @@ CI never touches AWS. Deploying is a one-time bootstrap by hand (budget alarm fi
 
 ```
 app/               FastAPI app: settings, auth, errors, logs, middleware, notes
-tests/             pytest, incl. route inventory and workflow rules
-scripts/           dev identity provider, local table set-up, workflow rules
+tests/             pytest, incl. route inventory, workflow and image rules
+scripts/           dev identity provider, local table set-up, workflow and image rules
 infra/bootstrap/   applied once by hand: budget, state bucket, ECR, deploy role
 infra/service/     what the Deploy workflow applies: Lambda, API, DynamoDB, Cognito, logs
 ci/                image and compose checks, scanner images pinned by digest, ZAP config
@@ -134,7 +135,7 @@ docs/              architecture, threat model, secure SDLC checklist, deploy gui
 
 ## Results
 
-- **227 tests, 100% line coverage** of `app/`, plus 17 Terraform tests against a mock AWS (no credentials, nothing created).
+- **272 tests, 100% line coverage** of `app/`, plus 17 Terraform tests against a mock AWS (no credentials, nothing created).
 - **CI takes about 2 minutes**, the image job being the longest.
 - **The scanners found 20 things when they first ran on this code:**
   - **Semgrep (8):** no Dependabot cooldown (once per ecosystem, 4 findings), a 2048-bit dev key and X-Ray tracing off, all fixed. A log line read as logging a credential (it only logs the error type) is marked as a false positive. A DynamoDB table without a customer-managed KMS key is accepted (below).
@@ -152,7 +153,6 @@ docs/              architecture, threat model, secure SDLC checklist, deploy gui
 - **MFA is optional** in the user pool; require it before real users sign in.
 - **No customer-managed KMS keys.** They cost about 1 USD a month each, so the state bucket and table use AWS-managed encryption.
 - **ZAP's scan is shallow:** headers and obvious injection, not logic flaws. Those are covered by tests.
-- **Digest pins in the Dockerfile and compose files are a review rule**, not a test.
 
 ## License
 
