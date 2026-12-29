@@ -147,6 +147,7 @@ docs/              architecture, threat model, secure SDLC checklist, deploy gui
 
 ## Limitations
 
+- **pip-audit can miss a new advisory.** In December 2026, two high-severity urllib3 fixes had been out for two weeks and it still reported nothing. Dependabot's update PR is what brought them in.
 - **Not yet deployed to a real AWS account.** The Terraform is validated, scanned and tested against a mock provider, but the hand-written deploy permissions will likely need an action or two added on the first real run.
 - **No WAF and no per-caller rate limit.** The API throttle (10 requests a second) is shared by everyone, so one client can use it all up.
 - **Revoked tokens stay valid until they expire**, up to an hour with Cognito's default.
