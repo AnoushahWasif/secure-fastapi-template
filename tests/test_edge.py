@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import Iterator
 
 import pytest
@@ -28,7 +29,7 @@ def test_every_response_gets_the_security_headers_and_a_request_id(
     # Spelled out as well as looped over, so dropping a header from the tuple fails here.
     assert response.headers["cross-origin-resource-policy"] == "same-origin"
     assert response.headers["x-content-type-options"] == "nosniff"
-    assert len(response.headers["x-request-id"]) == 32
+    assert str(uuid.UUID(response.headers["x-request-id"])) == response.headers["x-request-id"]
 
 
 def test_a_problem_carries_the_same_request_id_as_its_header(client: TestClient) -> None:
