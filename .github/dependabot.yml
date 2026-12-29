@@ -19,7 +19,7 @@ updates:
     directory: /
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
-    # One PR for the dev tools. Separately they conflict in uv.lock, and that many CI runs starting together can get
-    # rate-limited pulling the image base. What ships in the image still comes one PR at a time.
+    # One PR for the dev tools; separately they conflict in uv.lock. What ships in the image still comes one PR at a
+    # time.
     groups:
       dev-tools: { dependency-type: development }

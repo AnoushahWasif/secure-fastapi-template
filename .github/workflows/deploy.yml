@@ -25,7 +25,7 @@ jobs:
           persist-credentials: false
       - name: Build
         # Without --provenance=false the push is an image index with an attestation, which Lambda refuses.
-        run: docker build --target app --provenance=false --sbom=false --tag app:deploy .
+        run: ci/retry_rate_limit.sh docker build --target app --provenance=false --sbom=false --tag app:deploy .
       - name: Check the image
         run: ci/check_image.sh app:deploy
       - name: Trivy, image
