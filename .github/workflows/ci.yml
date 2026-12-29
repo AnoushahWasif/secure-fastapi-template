@@ -101,10 +101,33 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # public.ecr.aws limits how much each IP address downloads, and runners share theirs, so CI keeps its own copy of
+      # the adapter and only pulls when the digest changes. The deploy workflow doesn't use the copy: it builds from
+      # the digest itself.
+      - name: Which Lambda adapter
+        id: adapter
+        run: |
+          image=$(sed -n 's/^ARG LAMBDA_ADAPTER=//p' Dockerfile)
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "digest=${image##*:}" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: adapter-cache
+        with:
+          path: adapter.tar
+          key: lambda-adapter-${{ steps.adapter.outputs.digest }}
+      - name: Pull the Lambda adapter
+        if: steps.adapter-cache.outputs.cache-hit != 'true'
+        env:
+          IMAGE: ${{ steps.adapter.outputs.image }}
+        run: |
+          ci/retry_rate_limit.sh docker pull "$IMAGE"
+          docker tag "$IMAGE" lambda-adapter:ci
+          docker save lambda-adapter:ci --output adapter.tar
       - name: Build
         run: |
-          ci/retry_rate_limit.sh docker build --target app --tag app:ci .
-          ci/retry_rate_limit.sh docker build --target dev-tools --tag dev-tools:ci .
+          docker load --input adapter.tar
+          docker build --target app --build-arg LAMBDA_ADAPTER=lambda-adapter:ci --tag app:ci .
+          docker build --target dev-tools --tag dev-tools:ci .
       - name: Check the image
         run: ci/check_image.sh app:ci
       - name: Trivy, image
@@ -124,8 +147,12 @@ jobs:
           path: sbom.cdx.json
           if-no-files-found: error
       - name: Run the compose stack
+        # On the images built and scanned above, under the names compose would give them.
         run: |
-          ci/retry_rate_limit.sh docker compose up --detach --build
+          docker tag app:ci notes-api
+          docker tag dev-tools:ci notes-idp
+          docker tag dev-tools:ci notes-table
+          docker compose up --detach --no-build
           ci/smoke_compose.sh
       - name: ZAP API scan
         # Fails on any WARN or FAIL not listed in ci/zap/rules.tsv. The token is tried first: with the wrong scopes
