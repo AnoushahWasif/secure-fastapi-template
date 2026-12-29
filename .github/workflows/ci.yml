@@ -103,8 +103,8 @@ jobs:
           persist-credentials: false
       - name: Build
         run: |
-          docker build --target app --tag app:ci .
-          docker build --target dev-tools --tag dev-tools:ci .
+          ci/retry_rate_limit.sh docker build --target app --tag app:ci .
+          ci/retry_rate_limit.sh docker build --target dev-tools --tag dev-tools:ci .
       - name: Check the image
         run: ci/check_image.sh app:ci
       - name: Trivy, image
@@ -125,7 +125,7 @@ jobs:
           if-no-files-found: error
       - name: Run the compose stack
         run: |
-          docker compose up --detach --build
+          ci/retry_rate_limit.sh docker compose up --detach --build
           ci/smoke_compose.sh
       - name: ZAP API scan
         # Fails on any WARN or FAIL not listed in ci/zap/rules.tsv. The token is tried first: with the wrong scopes
