@@ -94,7 +94,7 @@ If you remove a control, remove its row too, so the gap shows up in review.
 |---|---|---|
 | Python dependencies locked with hashes; the image installs from the hash-locked export, which must match the lock | `uv.lock`, `requirements.txt` | CI (`check`) |
 | Known vulnerabilities in what the image installs | `make audit` (pip-audit) | CI (`dependencies`) |
-| Base images, scanners and tools pinned by digest | `Dockerfile`, `compose.yaml`, `ci/compose.yaml`, `ci/zap/compose.yaml` | Person |
+| Base images, scanners and tools pinned by digest | `Dockerfile`, `compose.yaml`, `ci/compose.yaml`, `ci/zap/compose.yaml` | Test (`tests/test_check_images.py`) |
 | Actions pinned by commit SHA | `.github/workflows/` | Test |
 | Image scanned for fixable HIGH and CRITICAL CVEs and baked-in secrets | Trivy in `ci.yml` and `deploy.yml` | CI |
 | SBOM (CycloneDX) for every image build | `ci.yml` | CI (artifact) |
@@ -103,7 +103,6 @@ If you remove a control, remove its row too, so the gap shows up in review.
 
 ## Not covered
 
-- **Digest pins in compose files and the Dockerfile** are a review rule, not a test. A tag-only image would get past CI.
 - **No WAF and no per-caller rate limit.** The throttle is shared by everyone, so one client can use it all up.
 - **Revoked tokens work until they expire**, up to an hour with Cognito's default.
 - **MFA is optional** in the user pool; require it before real users sign in.

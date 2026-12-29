@@ -31,7 +31,7 @@ STRIDE over the deployed service and the pipeline that builds it. Each mitigatio
 | S5 | A stolen deploy credential | TB4 | No stored keys: GitHub OIDC with short-lived credentials. The role trusts one repo and one environment, and that environment needs a reviewer | Trust policy in `infra/bootstrap/github.tf`, pinned by `infra/bootstrap/tests` |
 | T1 | Changing someone else's note by guessing its id | TB1, TB3 | Every query is within the caller's owner key, so another user's id returns 404 | A test that calls every route with a second user's token |
 | T2 | Over-posting fields such as `owner` | TB1 | Request models forbid extra fields. The owner always comes from the token | Model tests |
-| T3 | A poisoned dependency, base image or action | TB5 | Locked dependency versions, image pinned by digest, actions pinned by SHA, Dependabot updates, pip-audit and Trivy gates, SBOM per build | CI jobs |
+| T3 | A poisoned dependency, base image or action | TB5 | Locked dependency versions, image pinned by digest, actions pinned by SHA, Dependabot updates, pip-audit and Trivy gates, SBOM per build | CI jobs; `tests/test_check_images.py`, `tests/test_check_workflows.py` |
 | R1 | A user denies deleting a note | TB1 | Structured logs with request id, owner (`sub`), route and outcome, kept 30 days | Logging test; log retention in Terraform |
 | I1 | Internals in errors | TB1 | Problem-details errors with only a request id. Validation errors name the field, not its value | Error handler tests |
 | I2 | Tokens or note text in logs | All | The logger never records headers or bodies, only an allow-list of fields | A test that plants a token and searches the logs |

@@ -1,7 +1,7 @@
-# syntax=docker/dockerfile:1
+# No `# syntax=` line: it would download BuildKit's Dockerfile parser by tag, and the built-in one is enough here.
 
-# Every image is pinned by digest. Dependabot bumps the digests, and Trivy (day 6) fails the build on a fixable
-# HIGH or CRITICAL, so a stale base can't stay in unnoticed (ARCHITECTURE decision 6).
+# Every image is pinned by digest (tests/test_check_images.py). Dependabot bumps the digests, and Trivy fails the
+# build on a fixable HIGH or CRITICAL, so a stale base can't stay in unnoticed (ARCHITECTURE decision 6).
 ARG PYTHON=python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 ARG LAMBDA_ADAPTER=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0@sha256:17cfd08eff1dfea3f6a9a1e9c65fdac80aa4919b6085e746615530f43f57d2f1
 
