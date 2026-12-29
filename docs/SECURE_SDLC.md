@@ -98,7 +98,7 @@ If you remove a control, remove its row too, so the gap shows up in review.
 | Actions pinned by commit SHA | `.github/workflows/` | Test |
 | Image scanned for fixable HIGH and CRITICAL CVEs and baked-in secrets | Trivy in `ci.yml` and `deploy.yml` | CI |
 | SBOM (CycloneDX) for every image build | `ci.yml` | CI (artifact) |
-| Updates arrive through Dependabot for Python, actions, Dockerfile and compose images, at least 7 days after release | `.github/dependabot.yml` | CI (Dependabot) |
+| Updates arrive through Dependabot for Python, actions, Dockerfile and compose images, at least 7 days after release. For Python, that includes the packages that come in with an update | `.github/dependabot.yml`, `exclude-newer` in `pyproject.toml` | CI (Dependabot); a lock edited by hand gets past it |
 | Terraform providers checked against the hashes in each stack's lock file | `.terraform.lock.hcl` (`-lockfile=readonly`) | CI (`iac`) |
 
 ## Not covered
