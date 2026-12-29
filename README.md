@@ -13,14 +13,14 @@ Without a token, with Alice's token, then Bob asking for Alice's note:
 
 ```
 $ curl -s localhost:8000/v1/notes
-{"type":"about:blank","title":"Sign-in required","status":401,"request_id":"e562a1d02471409bbbd2391241cc9310"}
+{"type":"about:blank","title":"Sign-in required","status":401,"request_id":"e562a1d0-2471-409b-bbd2-391241cc9310"}
 
 $ curl -s -X POST localhost:8000/v1/notes -H "Authorization: Bearer $ALICE" \
     -H "content-type: application/json" -d '{"title": "hello"}'
 {"id":"018bcfe5-6800-7422-ab96-7011535db1c6","title":"hello","body":"","created_at":"2026-12-16T08:47:30.022125Z"}
 
 $ curl -s localhost:8000/v1/notes/018bcfe5-6800-7422-ab96-7011535db1c6 -H "Authorization: Bearer $BOB"
-{"type":"about:blank","title":"The note doesn't exist","status":404,"request_id":"52d788f7389f472e8b0d222496296759"}
+{"type":"about:blank","title":"The note doesn't exist","status":404,"request_id":"52d788f7-389f-472e-8b0d-222496296759"}
 ```
 
 Another user's note is a 404, the same as a note that doesn't exist, so ids can't be probed. Errors carry a request id and nothing else.
