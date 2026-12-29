@@ -38,7 +38,8 @@ class EdgeMiddleware:
             await self.app(scope, receive, send)
             return
 
-        request_id = uuid.uuid4().hex
+        # With its dashes: 32 characters in a row can hold a run of digits that scanners take for a card number.
+        request_id = str(uuid.uuid4())
         scope.setdefault("state", {})["request_id"] = request_id
         started = time.perf_counter()
         status = 500
