@@ -87,3 +87,9 @@ def test_a_header_the_route_sets_is_kept(client: TestClient) -> None:
 )
 def test_declared_length(headers: list[tuple[bytes, bytes]], expected: int) -> None:
     assert _declared_length({"type": "http", "headers": headers}) == expected
+
+
+@pytest.mark.parametrize("path", ["/health%0A", "/openapi.json%0A", "/v1/notes%0A", "/_test/cached%0A"])
+def test_a_path_with_a_newline_on_the_end_is_not_the_route(client: TestClient, path: str) -> None:
+    # Starlette matched these until 1.11.1. A proxy or WAF rule for the exact path wouldn't have.
+    assert client.get(path).status_code == 404
